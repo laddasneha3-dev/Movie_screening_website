@@ -1,0 +1,366 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedEmail()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'laddasneha3@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints (Validation Synchronicity with firebase-blueprint.json) ---
+    function isValidScreening(data) {
+      return data.keys().hasAll([
+        'siteName', 'title', 'ticketPrice', 'totalSeats', 'seatsBooked', 'updatedAt'
+      ])
+      && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.ticketPrice is number && data.ticketPrice > 0 && data.ticketPrice <= 50000
+      && data.totalSeats is int && data.totalSeats >= 10 && data.totalSeats <= 50000
+      && data.seatsBooked is int && data.seatsBooked >= 0 && data.seatsBooked <= data.totalSeats
+      && data.updatedAt is timestamp
+      && (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 750000))
+      && (!('venueBannerUrl' in data) || (data.venueBannerUrl is string && data.venueBannerUrl.size() <= 750000))
+      && (!('paymentQrImage' in data) || (data.paymentQrImage is string && data.paymentQrImage.size() <= 750000))
+      && (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 120))
+      && (!('auditorium' in data) || (data.auditorium is string && data.auditorium.size() <= 140))
+      && (!('collegeAddress' in data) || (data.collegeAddress is string && data.collegeAddress.size() <= 200))
+      && (!('venueAddress' in data) || (data.venueAddress is string && data.venueAddress.size() <= 200))
+      && (!('description' in data) || (data.description is string && data.description.size() <= 3000))
+      && (!('seatingNotice' in data) || (data.seatingNotice is string && data.seatingNotice.size() <= 500));
+    }
+
+    function isValidTeamCode(data) {
+      return data.keys().hasAll(['code', 'label', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'label', 'active', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 80
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'teamLabel', 'codeUsed', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'teamLabel', 'codeUsed', 'grantedAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.teamLabel is string && data.teamLabel.size() >= 1 && data.teamLabel.size() <= 80
+        && data.codeUsed is string && data.codeUsed.size() >= 4 && data.codeUsed.size() <= 40
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll(['spreadsheetId', 'autoSyncSheets', 'updatedAt'])
+        && data.keys().hasOnly([
+          'spreadsheetId', 'spreadsheetTitle', 'spreadsheetUrl', 'sheetTabName',
+          'autoSyncSheets', 'googleSheetWebhookUrl', 'updatedAt'
+        ])
+        && data.spreadsheetId is string && data.spreadsheetId.size() <= 160
+        && data.autoSyncSheets is bool
+        && data.updatedAt is timestamp
+        && (!('spreadsheetTitle' in data) || (data.spreadsheetTitle is string && data.spreadsheetTitle.size() <= 200))
+        && (!('spreadsheetUrl' in data) || (data.spreadsheetUrl is string && data.spreadsheetUrl.size() <= 300))
+        && (!('sheetTabName' in data) || (data.sheetTabName is string && data.sheetTabName.size() <= 100))
+        && (!('googleSheetWebhookUrl' in data) || (data.googleSheetWebhookUrl is string && data.googleSheetWebhookUrl.size() <= 500));
+    }
+
+    function isValidBookingData(data) {
+      return data.keys().hasAll([
+        'id', 'passCode', 'lookupToken', 'guestName', 'registerNumber',
+        'guestEmail', 'guestPhone', 'ticketCount', 'participants',
+        'seatingPolicy', 'tickets', 'totalAmount', 'currencySymbol',
+        'upiReference', 'hasScreenshot', 'status', 'reviewedBy',
+        'admittedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'passCode', 'lookupToken', 'guestName', 'registerNumber',
+        'guestEmail', 'guestPhone', 'ticketCount', 'participants',
+        'seatingPolicy', 'tickets', 'totalAmount', 'currencySymbol',
+        'upiReference', 'hasScreenshot', 'status', 'reviewedBy',
+        'admittedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && isValidId(data.id) && data.id.size() <= 40
+      && data.passCode is string && data.passCode.size() >= 4 && data.passCode.size() <= 32
+      && data.lookupToken is string && isValidId(data.lookupToken) && data.lookupToken.size() >= 16 && data.lookupToken.size() <= 64
+      && data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 100
+      && data.registerNumber is string && data.registerNumber.size() <= 40
+      && data.guestEmail is string && data.guestEmail.size() >= 3 && data.guestEmail.size() <= 160
+      && data.guestPhone is string && data.guestPhone.size() >= 5 && data.guestPhone.size() <= 32
+      && data.ticketCount is int && data.ticketCount >= 1 && data.ticketCount <= 10
+      && data.participants is list && data.participants.size() == data.ticketCount && data.participants.size() <= 10 && data.participants[0] is map
+      && data.seatingPolicy is string && data.seatingPolicy.size() <= 80
+      && data.tickets is list && data.tickets.size() == data.ticketCount && data.tickets.size() <= 10 && data.tickets[0] is map
+      && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 500000
+      && data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8
+      && data.upiReference is string && data.upiReference.size() <= 100
+      && data.hasScreenshot is bool
+      && data.status in ['pending_review', 'issued', 'admitted', 'revoked']
+      && data.reviewedBy is string && data.reviewedBy.size() <= 120
+      && (data.admittedAt == null || (data.admittedAt is string && data.admittedAt.size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidProofData(data) {
+      return data.keys().hasAll(['bookingId', 'lookupToken', 'paymentScreenshot', 'upiReference', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['bookingId', 'lookupToken', 'paymentScreenshot', 'upiReference', 'createdAt', 'updatedAt'])
+        && data.bookingId is string && isValidId(data.bookingId) && data.bookingId.size() <= 40
+        && data.lookupToken is string && isValidId(data.lookupToken) && data.lookupToken.size() >= 16 && data.lookupToken.size() <= 64
+        && data.paymentScreenshot is string && data.paymentScreenshot.size() >= 20 && data.paymentScreenshot.size() <= 750000
+        && data.upiReference is string && data.upiReference.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPassLookup(data) {
+      return data.keys().hasAll([
+        'bookingId', 'passCode', 'guestName', 'registerNumber', 'ticketCount',
+        'seatingPolicy', 'tickets', 'totalAmount', 'currencySymbol', 'upiReference',
+        'status', 'auditoriumNote', 'admittedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'bookingId', 'passCode', 'guestName', 'registerNumber', 'ticketCount',
+        'seatingPolicy', 'tickets', 'totalAmount', 'currencySymbol', 'upiReference',
+        'status', 'auditoriumNote', 'admittedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.bookingId is string && isValidId(data.bookingId) && data.bookingId.size() <= 40
+      && data.passCode is string && data.passCode.size() >= 4 && data.passCode.size() <= 32
+      && data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 100
+      && data.registerNumber is string && data.registerNumber.size() <= 40
+      && data.ticketCount is int && data.ticketCount >= 1 && data.ticketCount <= 10
+      && data.seatingPolicy is string && data.seatingPolicy.size() <= 80
+      && data.tickets is list && data.tickets.size() == data.ticketCount && data.tickets.size() <= 10 && data.tickets[0] is map
+      && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 500000
+      && data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8
+      && data.upiReference is string && data.upiReference.size() <= 100
+      && data.status in ['pending_review', 'issued', 'admitted', 'revoked']
+      && data.auditoriumNote is string && data.auditoriumNote.size() <= 500
+      && (data.admittedAt == null || (data.admittedAt is string && data.admittedAt.size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPassIndex(data) {
+      return data.keys().hasAll(['lookupTokens', 'updatedAt'])
+        && data.keys().hasOnly(['lookupTokens', 'updatedAt'])
+        && data.lookupTokens is list && data.lookupTokens.size() >= 1 && data.lookupTokens.size() <= 10
+        && data.lookupTokens[0] is string && data.lookupTokens[0].size() >= 16 && data.lookupTokens[0].size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Screening Configuration (only doc 'public' is readable)
+    match /screening/{screeningId} {
+      allow get: if isValidId(screeningId) && screeningId == 'public';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(screeningId) && screeningId == 'public'
+        && isValidScreening(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(screeningId) && screeningId == 'public'
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && isValidScreening(incoming())) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['seatsBooked', 'updatedAt']) &&
+            incoming().seatsBooked is int &&
+            incoming().seatsBooked > existing().seatsBooked &&
+            incoming().seatsBooked <= existing().seatsBooked + 10 &&
+            incoming().seatsBooked <= existing().totalSeats
+          )
+        );
+      allow delete: if false;
+    }
+
+    // 2. Team Secret Codes (Primary Owner Only)
+    match /teamCodes/{codeId} {
+      allow get: if isOwnerAdmin() && isValidId(codeId);
+      allow list: if isOwnerAdmin();
+      allow create: if isOwnerAdmin() && isValidId(codeId)
+        && isValidTeamCode(incoming())
+        && incoming().code == codeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwnerAdmin() && isValidId(codeId)
+        && isValidTeamCode(incoming())
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isOwnerAdmin() && isValidId(codeId);
+    }
+
+    // 3. Authorized Admin Team Members
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwnerAdmin() || (isVerifiedEmail() && request.auth.uid == uid));
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(uid) && isVerifiedEmail()
+        && isValidAdminMember(incoming())
+        && incoming().grantedAt == request.time
+        && (
+          isOwnerAdmin() ||
+          (
+            uid == request.auth.uid &&
+            incoming().uid == request.auth.uid &&
+            incoming().email == request.auth.token.email &&
+            exists(/databases/$(database)/documents/teamCodes/$(incoming().codeUsed)) &&
+            get(/databases/$(database)/documents/teamCodes/$(incoming().codeUsed)).data.active == true
+          )
+        );
+      allow update: if isOwnerAdmin() && isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().uid == existing().uid
+        && incoming().grantedAt == existing().grantedAt;
+      allow delete: if isOwnerAdmin() && isValidId(uid);
+    }
+
+    // 4. Private Admin Integration Settings (Google Sheets)
+    match /adminSettings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId)
+        && isValidAdminSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isOwnerAdmin() && isValidId(settingId);
+    }
+
+    // 5. Organizer Bookings Collection (PII isolated to Admins)
+    match /bookings/{bookingId} {
+      allow get: if isAdmin() && isValidId(bookingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId)
+        && isValidBookingData(incoming())
+        && incoming().id == bookingId
+        && incoming().status == 'pending_review'
+        && incoming().tickets[0].status == 'pending_review'
+        && incoming().reviewedBy == ''
+        && incoming().admittedAt == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/bookings/$(bookingId)/private/proof)
+        && existsAfter(/databases/$(database)/documents/passLookup/$(incoming().lookupToken));
+      allow update: if isAdmin() && isValidId(bookingId)
+        && isValidBookingData(incoming())
+        && incoming().id == existing().id
+        && incoming().lookupToken == existing().lookupToken
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isOwnerAdmin() && isValidId(bookingId);
+
+      // 5a. Payment Screenshot Proof Subcollection
+      match /private/{proofId} {
+        allow get: if isAdmin() && isValidId(bookingId) && proofId == 'proof';
+        allow list: if false;
+        allow create: if isValidId(bookingId) && proofId == 'proof'
+          && isValidProofData(incoming())
+          && incoming().bookingId == bookingId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/bookings/$(bookingId));
+        allow update: if isValidId(bookingId) && proofId == 'proof'
+          && isValidProofData(incoming())
+          && incoming().bookingId == existing().bookingId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              incoming().lookupToken == existing().lookupToken &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['paymentScreenshot', 'upiReference', 'updatedAt']) &&
+              get(/databases/$(database)/documents/bookings/$(bookingId)).data.status == 'pending_review'
+            )
+          );
+        allow delete: if isOwnerAdmin() && isValidId(bookingId) && proofId == 'proof';
+      }
+    }
+
+    // 6. Live Guest Pass Lookup (Non-PII, Unguessable Token)
+    match /passLookup/{lookupToken} {
+      allow get: if isValidId(lookupToken) && lookupToken.size() >= 16 && lookupToken.size() <= 64;
+      allow list: if false;
+      allow create: if isValidId(lookupToken) && lookupToken.size() >= 16 && lookupToken.size() <= 64
+        && isValidPassLookup(incoming())
+        && incoming().status == 'pending_review'
+        && incoming().admittedAt == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+      allow update: if isValidId(lookupToken)
+        && isValidPassLookup(incoming())
+        && incoming().bookingId == existing().bookingId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'pending_review' &&
+            incoming().status == 'pending_review' &&
+            incoming().tickets == existing().tickets &&
+            incoming().totalAmount == existing().totalAmount &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upiReference', 'updatedAt'])
+          )
+        );
+      allow delete: if isOwnerAdmin() && isValidId(lookupToken);
+    }
+
+    // 7. SHA-256 Lookup Index (No collection listing allowed)
+    match /passIndex/{keyHash} {
+      allow get: if isValidId(keyHash) && keyHash.size() == 64;
+      allow list: if false;
+      allow create: if isValidId(keyHash) && keyHash.size() == 64
+        && isValidPassIndex(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(keyHash) && keyHash.size() == 64
+        && isValidPassIndex(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['lookupTokens', 'updatedAt']) &&
+            incoming().lookupTokens.size() >= existing().lookupTokens.size()
+          )
+        );
+      allow delete: if isOwnerAdmin() && isValidId(keyHash);
+    }
+
+    // 8. Connection Test Sentinel
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}

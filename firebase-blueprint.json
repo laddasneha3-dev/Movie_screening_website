@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "ScreeningPublic": {
+      "title": "ScreeningPublic",
+      "description": "Public movie screening configuration, venue details, customizable UI copy, payment QR/UPI info, and seat count.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 120 },
+        "navScreeningLabel": { "type": "string", "maxLength": 60 },
+        "navBookLabel": { "type": "string", "maxLength": 60 },
+        "navMyTicketsLabel": { "type": "string", "maxLength": 60 },
+        "navAdminLabel": { "type": "string", "maxLength": 60 },
+        "navCtaLabel": { "type": "string", "maxLength": 60 },
+        "footerNote": { "type": "string", "maxLength": 200 },
+        "heroKicker": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 140 },
+        "tagline": { "type": "string", "maxLength": 400 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "directorLabel": { "type": "string", "maxLength": 60 },
+        "director": { "type": "string", "maxLength": 140 },
+        "castLabel": { "type": "string", "maxLength": 60 },
+        "cast": { "type": "string", "maxLength": 300 },
+        "duration": { "type": "string", "maxLength": 40 },
+        "language": { "type": "string", "maxLength": 40 },
+        "rating": { "type": "string", "maxLength": 80 },
+        "seatingNotice": { "type": "string", "maxLength": 500 },
+        "heroPrimaryCta": { "type": "string", "maxLength": 80 },
+        "heroSecondaryLink": { "type": "string", "maxLength": 140 },
+        "stripDateLabel": { "type": "string", "maxLength": 60 },
+        "showDate": { "type": "string", "maxLength": 80 },
+        "showTime": { "type": "string", "maxLength": 60 },
+        "stripAuditoriumLabel": { "type": "string", "maxLength": 80 },
+        "auditorium": { "type": "string", "maxLength": 140 },
+        "venueAddress": { "type": "string", "maxLength": 200 },
+        "collegeAddress": { "type": "string", "maxLength": 200 },
+        "stripPriceLabel": { "type": "string", "maxLength": 60 },
+        "stripAvailabilityLabel": { "type": "string", "maxLength": 80 },
+        "ticketPrice": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 12 },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "totalSeats": { "type": "integer" },
+        "seatsBooked": { "type": "integer" },
+        "posterUrl": { "type": "string", "maxLength": 750000 },
+        "venueBannerUrl": { "type": "string", "maxLength": 750000 },
+        "upiId": { "type": "string", "maxLength": 120 },
+        "upiDisplayName": { "type": "string", "maxLength": 120 },
+        "paymentQrImage": { "type": "string", "maxLength": 750000 },
+        "paymentQrHeading": { "type": "string", "maxLength": 120 },
+        "paymentInstructions": { "type": "string", "maxLength": 1000 },
+        "bookingKicker": { "type": "string", "maxLength": 120 },
+        "bookingHeading": { "type": "string", "maxLength": 160 },
+        "guestNameLabel": { "type": "string", "maxLength": 80 },
+        "registerNumberLabel": { "type": "string", "maxLength": 80 },
+        "requireRegisterNumber": { "type": "boolean" },
+        "guestEmailLabel": { "type": "string", "maxLength": 80 },
+        "guestPhoneLabel": { "type": "string", "maxLength": 80 },
+        "howItWorksHeading": { "type": "string", "maxLength": 120 },
+        "howItWorksStep1": { "type": "string", "maxLength": 400 },
+        "howItWorksStep2": { "type": "string", "maxLength": 400 },
+        "howItWorksStep3": { "type": "string", "maxLength": 400 },
+        "findPassKicker": { "type": "string", "maxLength": 120 },
+        "findPassHeading": { "type": "string", "maxLength": 160 },
+        "findPassDescription": { "type": "string", "maxLength": 400 },
+        "findPassButtonLabel": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "title", "ticketPrice", "totalSeats", "seatsBooked", "updatedAt"]
+    },
+    "TeamCode": {
+      "title": "TeamCode",
+      "description": "Secret team passcodes created and managed by the primary organizer to grant team members Admin & Gate Scanner access.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9_-]+$" },
+        "label": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "label", "active", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized admin or team member unlocked via a verified team secret code.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "teamLabel": { "type": "string", "maxLength": 80 },
+        "codeUsed": { "type": "string", "maxLength": 40 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "teamLabel", "codeUsed", "grantedAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Private organizer integration settings for Google Sheets API and 24/7 Apps Script webhook.",
+      "type": "object",
+      "properties": {
+        "spreadsheetId": { "type": "string", "maxLength": 160 },
+        "spreadsheetTitle": { "type": "string", "maxLength": 200 },
+        "spreadsheetUrl": { "type": "string", "maxLength": 300 },
+        "sheetTabName": { "type": "string", "maxLength": 100 },
+        "autoSyncSheets": { "type": "boolean" },
+        "googleSheetWebhookUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["spreadsheetId", "autoSyncSheets", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Organizer-accessible reservation record containing participants, ticket pass records, approval state, and gate check-in state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "passCode": { "type": "string", "maxLength": 32 },
+        "lookupToken": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "guestName": { "type": "string", "maxLength": 100 },
+        "registerNumber": { "type": "string", "maxLength": 40 },
+        "guestEmail": { "type": "string", "maxLength": 160 },
+        "guestPhone": { "type": "string", "maxLength": 32 },
+        "ticketCount": { "type": "integer" },
+        "participants": { "type": "array" },
+        "seatingPolicy": { "type": "string", "maxLength": 80 },
+        "tickets": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "upiReference": { "type": "string", "maxLength": 100 },
+        "hasScreenshot": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending_review", "issued", "admitted", "revoked"] },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "admittedAt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "passCode",
+        "lookupToken",
+        "guestName",
+        "guestEmail",
+        "guestPhone",
+        "ticketCount",
+        "participants",
+        "seatingPolicy",
+        "tickets",
+        "totalAmount",
+        "currencySymbol",
+        "hasScreenshot",
+        "status",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingProof": {
+      "title": "BookingProof",
+      "description": "Isolated subcollection storing uploaded payment screenshot base64 payload.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "lookupToken": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "paymentScreenshot": { "type": "string", "maxLength": 750000 },
+        "upiReference": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "lookupToken", "paymentScreenshot", "upiReference", "createdAt", "updatedAt"]
+    },
+    "PassLookup": {
+      "title": "PassLookup",
+      "description": "Non-PII reservation status document keyed by an unguessable token so students can watch approval status and display issued QR codes.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "passCode": { "type": "string", "maxLength": 32 },
+        "guestName": { "type": "string", "maxLength": 100 },
+        "registerNumber": { "type": "string", "maxLength": 40 },
+        "ticketCount": { "type": "integer" },
+        "seatingPolicy": { "type": "string", "maxLength": 80 },
+        "tickets": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "upiReference": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending_review", "issued", "admitted", "revoked"] },
+        "auditoriumNote": { "type": "string", "maxLength": 500 },
+        "admittedAt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookingId",
+        "passCode",
+        "guestName",
+        "ticketCount",
+        "seatingPolicy",
+        "tickets",
+        "totalAmount",
+        "currencySymbol",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PassIndex": {
+      "title": "PassIndex",
+      "description": "SHA-256 keyed lookup pointer mapping a student's exact Pass Code, Register Number, Booking ID, Email, or Phone to their PassLookup token(s).",
+      "type": "object",
+      "properties": {
+        "lookupTokens": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lookupTokens", "updatedAt"]
+    },
+    "ConnectionTest": {
+      "title": "ConnectionTest",
+      "description": "Startup Firestore server connectivity check sentinel.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "/screening/{screeningId}": {
+      "schema": { "$ref": "#/entities/ScreeningPublic" },
+      "description": "Public movie screening config document at /screening/public."
+    },
+    "/teamCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/TeamCode" },
+      "description": "Secret team passcodes managed by primary admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Team members verified via secret code."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Google Sheets spreadsheet link and webhook settings."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Booking records for admin management, real-time notifications, and gate scanning."
+    },
+    "/bookings/{bookingId}/private/{proofId}": {
+      "schema": { "$ref": "#/entities/BookingProof" },
+      "description": "Isolated payment screenshot proof document at /bookings/{bookingId}/private/proof."
+    },
+    "/passLookup/{lookupToken}": {
+      "schema": { "$ref": "#/entities/PassLookup" },
+      "description": "Live pass status view keyed by unguessable lookupToken."
+    },
+    "/passIndex/{keyHash}": {
+      "schema": { "$ref": "#/entities/PassIndex" },
+      "description": "SHA-256 hashed lookup index for retrieving PassLookup tokens without allowing collection listing."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionTest" },
+      "description": "Connectivity check document at /test/connection."
+    }
+  }
+}

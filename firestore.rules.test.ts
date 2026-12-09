@@ -1,0 +1,97 @@
+/**
+ * Payload-First Security Verification Suite ("Dirty Dozen" Audit Spec)
+ * Run against Firebase Emulator Suite (@firebase/rules-unit-testing) when testing locally.
+ */
+export const DIRTY_DOZEN_CASES = [
+  {
+    name: '01_self_approved_booking_create',
+    path: 'bookings/BK-TEST-01',
+    operation: 'create',
+    auth: null,
+    payload: { status: 'issued', ticketCount: 1 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '02_ghost_field_shadow_insert',
+    path: 'bookings/BK-TEST-02',
+    operation: 'create',
+    auth: null,
+    payload: { status: 'pending_review', isVipBypass: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '03_excessive_ticket_count_over_10',
+    path: 'bookings/BK-TEST-03',
+    operation: 'create',
+    auth: null,
+    payload: { ticketCount: 15, status: 'pending_review' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '04_orphaned_booking_without_proof_batch',
+    path: 'bookings/BK-TEST-04',
+    operation: 'create_single',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '05_blanket_list_bookings_by_non_admin',
+    path: 'bookings',
+    operation: 'list',
+    auth: { uid: 'student-1', email: 'student@jnc.edu', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '06_team_codes_read_by_non_owner',
+    path: 'teamCodes/JNC-ADMIN-2026',
+    operation: 'get',
+    auth: { uid: 'student-1', email: 'student@jnc.edu', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '07_admin_self_grant_with_invalid_code',
+    path: 'admins/student-1',
+    operation: 'create',
+    auth: { uid: 'student-1', email: 'student@jnc.edu', email_verified: true },
+    payload: { uid: 'student-1', email: 'student@jnc.edu', codeUsed: 'INVALID-CODE' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '08_admin_uid_spoofing',
+    path: 'admins/other-user',
+    operation: 'create',
+    auth: { uid: 'attacker', email: 'attacker@jnc.edu', email_verified: true },
+    payload: { uid: 'other-user', email: 'attacker@jnc.edu', codeUsed: 'JNC-ADMIN-2026' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '09_unverified_owner_email_spoof',
+    path: 'adminSettings/config',
+    operation: 'get',
+    auth: { uid: 'spoof', email: 'laddasneha3@gmail.com', email_verified: false },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10_guest_tampering_ticket_price_or_upi',
+    path: 'screening/public',
+    operation: 'update',
+    auth: null,
+    payload: { ticketPrice: 0, upiId: 'attacker@upi' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11_invalid_short_lookup_token_or_bad_id',
+    path: 'passLookup/short',
+    operation: 'get',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12_client_backdated_createdAt_timestamp',
+    path: 'bookings/BK-TEST-12',
+    operation: 'create',
+    auth: null,
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+];

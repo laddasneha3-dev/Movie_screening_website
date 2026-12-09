@@ -1,0 +1,6 @@
+{
+  "name": "Lumiere Christmas Screening",
+  "description": "Christmas movie screening ticketing platform with custom payment QR code, 1-10 individual single-use AI-verified entry QR passes, gate scanner, and Excel/Google Sheets admin export.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
